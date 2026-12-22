@@ -1,0 +1,44 @@
+manifestVersion: 1
+id: ipmi-fan-control
+category: automation
+name: IMM2 Fan Control
+version: "1.0.0"
+tagline: Fan and temperature control for the IBM System x3100 M4
+icon: https://raw.githubusercontent.com/zwillianmattos/ipmi-fan-control/main/ipmi-fan-control/icon.png
+description: >-
+  IMM2 Fan Control monitors and controls the system fan of an IBM System x3100 M4
+  server through its Integrated Management Module 2, using ipmitool.
+
+
+  - Live fan speed, CPU temperature, ambient temperature and planar voltages
+
+  - Machine status with CPU load, memory, storage, uptime and every BMC sensor
+
+  - BMC Auto, Manual Fixed % and Smart Temp Curve modes
+
+  - History charts for up to 24 hours
+
+  - Failsafe that overrides every mode when the server gets too hot
+
+
+  This app requires an IBM server with IMM2 and the ipmi_devintf and ipmi_si
+  kernel modules. It does not work on other hardware.
+releaseNotes: >-
+  First release: live monitoring, manual fan speed, temperature curve, history
+  charts, configurable failsafe and automatic return to BMC control when the app
+  stops.
+developer: Wanmind Innovation
+website: https://github.com/zwillianmattos/ipmi-fan-control
+dependencies: []
+repo: https://github.com/zwillianmattos/ipmi-fan-control
+support: https://github.com/zwillianmattos/ipmi-fan-control/issues
+port: 8463
+gallery:
+  - https://raw.githubusercontent.com/zwillianmattos/ipmi-fan-control/main/ipmi-fan-control/gallery/1.jpg
+  - https://raw.githubusercontent.com/zwillianmattos/ipmi-fan-control/main/ipmi-fan-control/gallery/2.jpg
+  - https://raw.githubusercontent.com/zwillianmattos/ipmi-fan-control/main/ipmi-fan-control/gallery/3.jpg
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: zwillianmattos
+submission: https://github.com/zwillianmattos/ipmi-fan-control

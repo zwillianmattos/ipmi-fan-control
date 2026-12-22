@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+app_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+repo_dir="${SCRIPT_APP_REPO_DIR:-}"
+
+if [[ -z "${repo_dir}" || ! -f "${repo_dir}/Dockerfile" ]]; then
+  echo "ipmi-fan-control: app store files not found, keeping current sources"
+  exit 0
+fi
+
+for item in Dockerfile .dockerignore package.json package-lock.json server public; do
+  rm -rf "${app_dir:?}/${item}"
+  cp -a "${repo_dir}/${item}" "${app_dir}/${item}"
+done

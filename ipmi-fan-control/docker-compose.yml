@@ -1,0 +1,30 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: ipmi-fan-control_server_1
+      APP_PORT: 8080
+
+  server:
+    build:
+      context: ${APP_DATA_DIR}
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 40s
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    devices:
+      - /dev/ipmi0:/dev/ipmi0
+    environment:
+      PORT: "8080"
+      DATA_DIR: /data
+      HOST_NAME: ${DEVICE_HOSTNAME}
+    volumes:
+      - ${APP_DATA_DIR}/data:/data

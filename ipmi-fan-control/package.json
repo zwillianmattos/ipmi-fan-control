@@ -1,0 +1,17 @@
+{
+  "name": "ipmi-fan-control",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fan and temperature control for the IBM System x3100 M4 through IMM2",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2b2270">
+  <title>IMM2 Fan Control</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="wallpaper" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <img class="app-icon" src="icon.svg" alt="" width="52" height="52">
+    <div class="topbar-text">
+      <h1>IMM2 Fan Control</h1>
+      <p id="host-line">Loading</p>
+    </div>
+    <div class="pill" id="connection" data-state="waiting" role="status"><i></i><span>Connecting</span></div>
+  </header>
+
+  <div id="alert" class="alert glass" role="alert" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4L12 4Zm0 6v4.5m0 2.6v.1"/></svg>
+    <div><strong id="alert-title"></strong><span id="alert-text"></span></div>
+  </div>
+
+  <main>
+    <section id="view-overview" class="view">
+      <div class="cards">
+        <article class="glass card">
+          <h2>Fan 1</h2>
+          <div class="gauge">
+            <svg viewBox="0 0 200 116" aria-hidden="true">
+              <path class="gauge-track" d="M20 104A80 80 0 0 1 180 104" pathLength="100"/>
+              <path class="gauge-fill" id="fan-gauge" d="M20 104A80 80 0 0 1 180 104" pathLength="100"/>
+            </svg>
+            <div class="gauge-text"><strong id="fan-rpm">–</strong><span>RPM</span></div>
+          </div>
+          <p class="card-foot"><span>0</span><span id="fan-note"></span><span>5,200</span></p>
+        </article>
+
+        <article class="glass card">
+          <h2>CPU Temp</h2>
+          <p class="reading"><strong id="cpu-temp">–</strong><span>°C</span></p>
+          <div class="bar"><i id="cpu-bar"></i></div>
+          <p class="card-foot"><span id="cpu-note"></span></p>
+        </article>
+
+        <article class="glass card">
+          <h2>Ambient Temp</h2>
+          <p class="reading"><strong id="ambient-temp">–</strong><span>°C</span></p>
+          <div class="bar"><i id="ambient-bar"></i></div>
+          <p class="card-foot"><span id="ambient-note"></span></p>
+        </article>
+
+        <article class="glass card">
+          <h2>Fan Target</h2>
+          <p class="reading"><strong id="target">–</strong><span id="target-unit">%</span></p>
+          <div class="bar"><i id="target-bar"></i></div>
+          <p class="card-foot"><span id="target-note"></span></p>
+        </article>
+      </div>
+
+      <article class="glass panel">
+        <div class="panel-head">
+          <h2>Temperature Control</h2>
+          <div class="segmented" id="modes" role="radiogroup" aria-label="Control mode">
+            <button type="button" role="radio" data-mode="smart">App Auto</button>
+            <button type="button" role="radio" data-mode="curve">Smart Temp Curve</button>
+            <button type="button" role="radio" data-mode="manual">Manual Fixed %</button>
+            <button type="button" role="radio" data-mode="auto">BMC Auto</button>
+          </div>
+        </div>
+
+        <div class="mode" data-panel="smart" hidden>
+          <p class="lead" id="smart-text"></p>
+          <div class="plot" id="smart-plot"></div>
+        </div>
+
+        <div class="mode" data-panel="curve" hidden>
+          <p class="lead">Drag the points to choose how much fan power each temperature gets. Click an empty area of the chart to add a point.</p>
+          <div class="plot" id="curve-plot"></div>
+          <div class="points" id="curve-points"></div>
+          <div class="actions">
+            <button type="button" class="button" id="curve-add">Add point</button>
+            <button type="button" class="button" id="curve-discard" disabled>Discard changes</button>
+            <button type="button" class="button primary" id="curve-save" disabled>Save curve</button>
+          </div>
+        </div>
+
+        <div class="mode" data-panel="manual" hidden>
+          <div class="manual-value"><strong id="manual-value">–</strong><span>%</span></div>
+          <input type="range" id="manual-slider" min="15" max="100" step="1" aria-label="Fan speed percentage">
+          <div class="presets" id="presets">
+            <button type="button" class="button" data-percent="20">20% Quiet</button>
+            <button type="button" class="button" data-percent="30">30% Balanced</button>
+            <button type="button" class="button" data-percent="50">50% Performance</button>
+            <button type="button" class="button" data-percent="100">100% Max</button>
+          </div>
+          <p class="hint" id="manual-hint"></p>
+        </div>
+
+        <div class="mode" data-panel="auto" hidden>
+          <p class="lead">The server's own management module controls the fan. This app only watches, and steps in if the failsafe temperature is reached.</p>
+        </div>
+      </article>
+
+      <article class="glass panel">
+        <div class="panel-head"><h2>Planar Voltages</h2></div>
+        <div class="cells" id="voltages"></div>
+      </article>
+    </section>
+
+    <section id="view-charts" class="view" hidden>
+      <div class="segmented range" id="ranges" role="radiogroup" aria-label="Time range">
+        <button type="button" role="radio" data-range="900">15 min</button>
+        <button type="button" role="radio" data-range="3600">1 hour</button>
+        <button type="button" role="radio" data-range="21600">6 hours</button>
+        <button type="button" role="radio" data-range="86400">24 hours</button>
+      </div>
+      <div class="charts">
+        <article class="glass panel"><div class="panel-head"><h2>Temperature (°C)</h2><div class="legend"><span><i class="key-cpu"></i>CPU</span><span><i class="key-ambient"></i>Ambient</span></div></div><div class="chart" id="chart-temperature"></div></article>
+        <article class="glass panel"><div class="panel-head"><h2>Fan speed (RPM)</h2></div><div class="chart" id="chart-rpm"></div></article>
+        <article class="glass panel"><div class="panel-head"><h2>Fan target (%)</h2></div><div class="chart" id="chart-target"></div></article>
+        <article class="glass panel"><div class="panel-head"><h2>CPU load (%)</h2></div><div class="chart" id="chart-load"></div></article>
+      </div>
+      <details class="glass panel">
+        <summary>View as table</summary>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Time</th><th>CPU °C</th><th>Ambient °C</th><th>Fan RPM</th><th>Target %</th><th>CPU load %</th></tr></thead>
+            <tbody id="history-rows"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <section id="view-machine" class="view" hidden>
+      <div class="cards three">
+        <article class="glass card">
+          <h2>CPU load</h2>
+          <p class="reading"><strong id="load">–</strong><span>%</span></p>
+          <div class="bar"><i id="load-bar"></i></div>
+          <p class="card-foot"><span id="load-note"></span></p>
+        </article>
+        <article class="glass card">
+          <h2>Memory</h2>
+          <p class="reading"><strong id="memory">–</strong><span>%</span></p>
+          <div class="bar"><i id="memory-bar"></i></div>
+          <p class="card-foot"><span id="memory-note"></span></p>
+        </article>
+        <article class="glass card">
+          <h2>Storage</h2>
+          <p class="reading"><strong id="storage">–</strong><span>%</span></p>
+          <div class="bar"><i id="storage-bar"></i></div>
+          <p class="card-foot"><span id="storage-note"></span></p>
+        </article>
+      </div>
+      <div class="columns">
+        <article class="glass panel">
+          <div class="panel-head"><h2>System</h2></div>
+          <dl id="system"></dl>
+        </article>
+        <article class="glass panel">
+          <div class="panel-head"><h2>CPU sensors</h2></div>
+          <dl id="cores"></dl>
+        </article>
+      </div>
+      <article class="glass panel">
+        <div class="panel-head"><h2>BMC sensors</h2></div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Sensor</th><th>Reading</th><th>Status</th></tr></thead>
+            <tbody id="sensor-rows"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <section id="view-settings" class="view" hidden>
+      <form class="glass panel" id="settings">
+        <div class="panel-head"><h2>Settings</h2></div>
+
+        <h3>Failsafe</h3>
+        <label class="field"><span>CPU temperature limit<small>The failsafe starts at this temperature in every mode</small></span><span class="control"><input type="range" name="failsafeCpu" min="60" max="80"><output></output></span></label>
+        <label class="field"><span>Ambient temperature limit<small>Air entering the server</small></span><span class="control"><input type="range" name="failsafeAmbient" min="30" max="42"><output></output></span></label>
+        <div class="field"><span>When a limit is reached</span>
+          <span class="segmented small" role="radiogroup" aria-label="When a limit is reached">
+            <label><input type="radio" name="failsafeAction" value="max"><span>Fan at 100%</span></label>
+            <label><input type="radio" name="failsafeAction" value="auto"><span>BMC Auto</span></label>
+          </span>
+        </div>
+
+        <h3>Control</h3>
+        <label class="field"><span>Minimum fan speed<small>The fan never runs below this while the app controls it</small></span><span class="control"><input type="range" name="minimumPercent" min="15" max="50"><output></output></span></label>
+        <label class="field"><span>Hysteresis<small>How far the temperature must fall before the fan slows down</small></span><span class="control"><input type="range" name="hysteresis" min="1" max="10"><output></output></span></label>
+        <label class="field"><span>Control interval<small>How often sensors are read and the fan command is sent again</small></span><span class="control"><input type="range" name="pollIntervalSeconds" min="5" max="15"><output></output></span></label>
+
+        <div class="actions">
+          <button type="button" class="button" id="settings-discard" disabled>Discard changes</button>
+          <button type="submit" class="button primary" id="settings-save" disabled>Save settings</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <nav class="dock" aria-label="Sections">
+    <button type="button" data-view="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15a8 8 0 1 1 16 0M12 15l4-5M4 19h16"/></svg>Overview</button>
+    <button type="button" data-view="charts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 15l3.5-4 3 2.5L20 7"/></svg>Charts</button>
+    <button type="button" data-view="machine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v7H5zM5 13h14v7H5zM8.5 7.5h.1M8.5 16.5h.1M12 7.5h4M12 16.5h4"/></svg>Machine</button>
+    <button type="button" data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</button>
+  </nav>
+
+  <div id="toast" class="toast glass" role="status" hidden></div>
+</body>
+</html>

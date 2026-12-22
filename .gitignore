@@ -1,0 +1,4 @@
+node_modules/
+.DS_Store
+ipmi-fan-control/data/*
+!ipmi-fan-control/data/.gitkeep
