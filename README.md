@@ -34,7 +34,7 @@ An umbrelOS update can replace system files such as `/etc/modules`. The app also
 
 ## 2. Install the app
 
-The first install builds the image on the server. It needs internet access and can take a few minutes.
+umbrelOS downloads a ready image from `ghcr.io`. GitHub Actions builds it on every change to the app (`.github/workflows/image.yml`), and the package must be public.
 
 ### Option A: from GitHub
 
@@ -43,10 +43,10 @@ The first install builds the image on the server. It needs internet access and c
 3. Add `https://github.com/zwillianmattos/ipmi-fan-control`.
 4. Open the **IPMI** store and install **IMM2 Fan Control**.
 
-The files in `hooks/` must stay executable. If you committed from Windows, run:
+`hooks/pre-start` must stay executable. If you committed from Windows, run:
 
 ```sh
-git update-index --chmod=+x ipmi-fan-control/hooks/pre-start ipmi-fan-control/hooks/pre-update
+git update-index --chmod=+x ipmi-fan-control/hooks/pre-start
 ```
 
 ### Option B: copy the files directly
@@ -112,7 +112,7 @@ sudo docker exec ipmi-fan-control_server_1 ipmitool sensor
 | Problem | What to check |
 | --- | --- |
 | The app does not start and mentions `/dev/ipmi0` | Repeat step 1. Without the device Docker cannot create the container |
-| The app does not start after a reboot without internet | umbrelOS checks the image build at every start and may need to reach Docker Hub. Start the app again when the connection is back |
+| The install fails with `unauthorized` or `denied` | Make the `ipmi-fan-control` package public in its GitHub settings |
 | "The BMC is not answering" | Run the `ipmitool sensor` command above. The app retries by itself |
 | "CPU temperature is not available" | Run `sudo modprobe coretemp` on the server |
 
@@ -120,4 +120,4 @@ To give the fan back to the BMC, select **BMC Auto** or stop the app.
 
 ## Updates
 
-Raise `version` in `umbrel-app.yml` and push. `hooks/pre-update` copies the new source files, because umbrelOS only copies the compose file, manifest and hooks by itself.
+Raise `version` in `umbrel-app.yml` and the image tag in `docker-compose.yml` to the same number, then push. Wait for the **Build image** workflow to finish before you update the app in umbrelOS.

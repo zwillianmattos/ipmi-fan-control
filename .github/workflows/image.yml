@@ -1,0 +1,50 @@
+name: Build image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/image.yml"
+      - "ipmi-fan-control/Dockerfile"
+      - "ipmi-fan-control/package*.json"
+      - "ipmi-fan-control/server/**"
+      - "ipmi-fan-control/public/**"
+      - "ipmi-fan-control/umbrel-app.yml"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/zwillianmattos/ipmi-fan-control
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        run: echo "VERSION=$(yq -r .version ipmi-fan-control/umbrel-app.yml)" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: docker build --platform linux/amd64 --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" -t "$IMAGE:$VERSION" ipmi-fan-control
+
+      - name: Test
+        run: |
+          mkdir data
+          sudo chown 1000:1000 data
+          docker run -d --name test --init --read-only --cap-drop ALL --cap-add DAC_OVERRIDE --security-opt no-new-privileges:true -v "$PWD/data:/data" -p 8080:8080 "$IMAGE:$VERSION"
+          sleep 8
+          docker logs test
+          docker exec test ipmitool -V
+          docker exec test ipmitool -h 2>&1 | grep -w open
+          curl --fail --silent http://127.0.0.1:8080/healthz
+          curl --fail --silent http://127.0.0.1:8080/api/status
+          curl --fail --silent --output /dev/null http://127.0.0.1:8080/
+          test -s data/config.json
+
+      - name: Push
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:$VERSION"
